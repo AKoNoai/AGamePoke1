@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pmac_patch}
+      POSTGRES_USER: ${POSTGRES_USER:-pmac}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_STRONG_PASS}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pmac} -d ${POSTGRES_DB:-pmac_patch}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: patch_admin/backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PMAC_ENV: ${PMAC_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pmac}:${POSTGRES_PASSWORD:-CHANGE_ME_STRONG_PASS}@postgres:5432/${POSTGRES_DB:-pmac_patch}
+      DATA_DIR: /data
+      STORAGE_DIR: /storage
+      KEYRING_PATH: /data/pmac_key.json
+      CDN_BASE_URL: ${CDN_BASE_URL:-}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before running Docker production}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-720}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env on first boot}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      MAX_UPLOAD_MIB: ${MAX_UPLOAD_MIB:-2048}
+      IMPORT_ALLOWED_ROOTS: /imports
+    volumes:
+      - ./data:/data
+      - ./storage:/storage
+      # Optional: mount a host asset directory read-only for fast bulk import
+      # - D:/PokeMew_Assets_Encrypted:/imports:ro
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: patch_admin/frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pg_data:

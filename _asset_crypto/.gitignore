@@ -1,0 +1,28 @@
+# NEVER commit secret keys or signing keystores!
+pmac_key.json
+pmac_key.*.json
+pmac_keys*.json
+keys/
+*.pass.txt
+*.key
+*.keystore
+*.jks
+*.p12
+
+# Generated local key header (regenerate from your private pmac_key.json)
+# Note: keep only if managed inside a private, access-controlled CI/repo.
+native/src/pmac_key_local.h
+
+# Build outputs & temp directories
+build/
+dist/
+out/
+obj/
+libs/
+.cxx/
+*.apk
+*.idsig
+__pycache__/
+*.pyc
+.pytest_cache/
+backup_*/
